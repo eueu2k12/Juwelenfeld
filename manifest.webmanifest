@@ -1,0 +1,21 @@
+{
+ "name": "Juwelenfeld",
+ "short_name": "Juwelenfeld",
+ "lang": "de",
+ "start_url": "./",
+ "display": "fullscreen",
+ "background_color": "#1d1842",
+ "theme_color": "#1d1842",
+ "icons": [
+  {
+   "src": "apple-touch-icon.png",
+   "sizes": "180x180",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  }
+ ]
+}
