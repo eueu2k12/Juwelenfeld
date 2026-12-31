@@ -4,11 +4,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Juwelenfeld">
+<meta name="apple-mobile-web-app-title" content="Mia Blaster">
 <meta name="theme-color" content="#1d1842">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<title>Juwelenfeld</title>
+<title>Mia Blaster</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overflow:hidden;touch-action:none;overscroll-behavior:none}
@@ -32,7 +32,7 @@ button{font:inherit;font-weight:700;color:#fff;background:#ffffff1f;border:0;bor
 .slot{display:flex;align-items:center;justify-content:center}
 .piece{display:grid;gap:2px;pointer-events:none}
 .piece.no{opacity:.3}
-#drag{position:fixed;left:0;top:0;pointer-events:none;z-index:5;gap:3px}
+#drag{will-change:transform;transform-origin:center;animation:lift .14s ease-out;position:fixed;left:0;top:0;pointer-events:none;z-index:5;gap:3px}
 #msg{position:fixed;left:0;right:0;top:42%;text-align:center;font-size:clamp(30px,8vw,60px);font-weight:900;color:#ffd166;text-shadow:0 3px 12px #000;pointer-events:none;opacity:0}
 #msg.on{animation:up 1s}
 @keyframes up{20%{opacity:1}100%{opacity:0;transform:translateY(-60px)}}
@@ -45,16 +45,28 @@ button{font:inherit;font-weight:700;color:#fff;background:#ffffff1f;border:0;bor
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important}}
 footer{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 3px);text-align:center;font-size:11px;opacity:.6;pointer-events:none}
 body{padding-bottom:calc(env(safe-area-inset-bottom) + 20px)}
-.turn{animation:turn .18s}
-@keyframes turn{from{transform:rotate(-90deg)}}
 button:disabled{opacity:.35}
 .btns{gap:4px}.btns button{min-width:40px;padding:0 8px}
 [hidden]{display:none}
+@keyframes lift{from{scale:.6}}
+.in{animation:in .35s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes in{from{transform:scale(0)}}
+#board .set{animation:set .22s ease-out}
+@keyframes set{40%{transform:scale(.86)}}
+#splash{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;background:radial-gradient(circle,#4a37a0,#120f2e 75%);transition:opacity .5s,transform .5s}
+#splash.off{opacity:0;transform:scale(1.15);pointer-events:none}
+.logo{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.logo i{width:64px;height:64px;animation:fly .7s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes fly{from{transform:translate(var(--x),var(--y)) rotate(200deg);opacity:0}}
+#splash h1{font-size:clamp(40px,12vw,90px);font-weight:900;letter-spacing:.04em;white-space:nowrap}
+#splash h1 span{display:inline-block;animation:drop .5s cubic-bezier(.2,1.7,.4,1) both;background:linear-gradient(#fff 30%,#ffd166 60%,#ff4d6d);-webkit-background-clip:text;background-clip:text;color:transparent}
+@keyframes drop{from{transform:translateY(-60px) scale(1.6);opacity:0}}
 </style></head><body>
 <header><div id="best"></div><div id="score">0</div><div class="btns"><button id="undo" aria-label="Letzten Zug zurück">↶</button><button id="snd" aria-label="Ton"></button><button id="new" aria-label="Neues Spiel">↻</button></div></header>
 <main id="board"></main>
 <div id="tray"></div>
-<footer>Version 1.2 · Copyright by Mia Uhle</footer>
+<div id="splash"><div class="logo"><i class="g" style="--k:#ff4d6d;--x:-50vw;--y:-40vh;animation-delay:0s"></i><i class="g" style="--k:#ffd60a;--x:50vw;--y:-40vh;animation-delay:0.1s"></i><i class="g" style="--k:#22b8cf;--x:-50vw;--y:40vh;animation-delay:0.2s"></i><i class="g" style="--k:#b557f6;--x:50vw;--y:40vh;animation-delay:0.3s"></i></div><h1 aria-label="Mia Blaster"><span style="animation-delay:0.55s">M</span><span style="animation-delay:0.61s">I</span><span style="animation-delay:0.67s">A</span>&nbsp;<span style="animation-delay:0.79s">B</span><span style="animation-delay:0.85s">L</span><span style="animation-delay:0.91s">A</span><span style="animation-delay:0.97s">S</span><span style="animation-delay:1.03s">T</span><span style="animation-delay:1.09s">E</span><span style="animation-delay:1.15s">R</span></h1></div>
+<footer>Version 1.3 · Copyright by Mia Uhle</footer>
 <div id="msg"></div>
 <div id="over"><div>Kein Platz mehr</div><b id="final"></b><div id="rec"></div><button id="again">Nochmal spielen</button><button id="back">Letzten Zug zurück</button></div>
 <script>
@@ -68,13 +80,12 @@ const cells=[];for(let i=0;i<64;i++)cells.push($('board').appendChild(document.c
 const shape=p=>{let m=SHAPES[p.s].map(r=>[...r]);for(let n=p.r||0;n>0;n--)m=m[0].map((_,x)=>m.map(r=>r[x]).reverse());return m};
 const blocks=p=>shape(p).flatMap((r,y)=>[...r].flatMap((v,x)=>v=='1'?[[x,y]]:[]));
 const fits=(p,x,y)=>blocks(p).every(([a,b])=>x+a>=0&&x+a<8&&y+b>=0&&y+b<8&&!S.g[(y+b)*8+x+a]);
-// Teil passt, wenn es in irgendeiner Drehung Platz hat
-const anywhere=p=>[0,1,2,3].some(r=>cells.some((_,i)=>fits({...p,r},i%8,i/8|0)));
+const anywhere=p=>cells.some((_,i)=>fits(p,i%8,i/8|0));
 const rand=()=>({s:Math.random()*SHAPES.length|0,c:Math.random()*COL.length|0});
 // Probelauf: lassen sich alle drei Teile nacheinander unterbringen?
 function solvable(g,t){if(!t.length)return true;
  return t.some((p,n)=>{let top=null,val=-1;
-  for(let r=0;r<4;r++)for(let i=0;i<64;i++){const q={...p,r},x=i%8,y=i/8|0,c=blocks(q);
+  for(let i=0;i<64;i++){const q=p,x=i%8,y=i/8|0,c=blocks(q);
    if(!c.every(([a,b])=>x+a<8&&y+b<8&&!g[(y+b)*8+x+a]))continue;
    const h=[...g];c.forEach(([a,b])=>h[(y+b)*8+x+a]=1);const l=full(h);
    let v=l.length*100;for(const [a,b] of c)for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const X=x+a+dx,Y=y+b+dy;if(X<0||X>7||Y<0||Y>7||g[Y*8+X])v++}
@@ -84,15 +95,15 @@ function deal(){const tight=S.g.filter(v=>v).length>32;
  const pick=()=>{let p=rand();if(tight&&Math.random()<.5)while(blocks(p).length>4)p=rand();return p};
  for(let n=0;n<25;n++){S.t=[pick(),pick(),pick()];if(solvable(S.g,S.t))return}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify({S,best,sound}))}catch(e){}}
-function start(){S={g:Array(64).fill(0),score:0,combo:0,miss:0};deal();draw();save()}
+function start(){S={g:Array(64).fill(0),score:0,combo:0,miss:0};deal();draw(true);save()}
 function pieceEl(p,size){const e=document.createElement('div'),r=shape(p);e.className='piece';
  e.style.gridTemplate=`repeat(${r.length},${size})/repeat(${r[0].length},${size})`;
  for(const [x,y] of blocks(p)){const d=e.appendChild(document.createElement('div'));d.className='g';d.style.cssText=`--k:${COL[p.c]};grid-area:${y+1}/${x+1}`}return e}
 function paint(){cells.forEach((c,i)=>{const v=S.g[i];c.className=v?'g':'';if(v)c.style.setProperty('--k',COL[v-1])})}
 function undo(){if(!S.u||drag)return;S=JSON.parse(S.u);if(S.best!==undefined)best=S.best;draw();save()}
-function draw(){paint();$('undo').disabled=$('back').hidden=!S.u;$('score').textContent=S.score;$('best').textContent='♛ '+best;$('snd').textContent=sound?'🔊':'🔇';
+function draw(fresh){paint();$('undo').disabled=$('back').hidden=!S.u;count(S.score);$('best').textContent='♛ '+best;$('snd').textContent=sound?'🔊':'🔇';
  $('tray').innerHTML='';S.t.forEach((p,i)=>{const s=$('tray').appendChild(document.createElement('div'));s.className='slot';s.dataset.i=i;
-  if(p){const e=s.appendChild(pieceEl(p,'calc(var(--c)*.56)'));if(!anywhere(p))e.classList.add('no')}});
+  if(p){const e=s.appendChild(pieceEl(p,'calc(var(--c)*.56)'));if(fresh)e.classList.add('in');if(!anywhere(p))e.classList.add('no')}});
  const over=!S.t.some(p=>p&&anywhere(p));$('over').style.display=over?'flex':'none';
  if(over){$('final').textContent=S.score;$('rec').textContent=S.score>=best&&S.score?'Neuer Rekord!':'Rekord: '+best}}
 function full(g){const l=[];for(let n=0;n<8;n++){const r=[...Array(8)].map((_,i)=>n*8+i),c=r.map((_,i)=>i*8+n);
@@ -100,6 +111,8 @@ function full(g){const l=[];for(let n=0;n<8;n++){const r=[...Array(8)].map((_,i)
 function beep(f,n=1){if(!sound)return;ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();
  for(let i=0;i<n;i++){const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.07;o.frequency.value=f*(1+i*.25);
   g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.15);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.16)}}
+let shown=0,cr;
+function count(to){cancelAnimationFrame(cr);const step=()=>{shown+=Math.sign(to-shown)*Math.ceil(Math.abs(to-shown)/6);$('score').textContent=shown;if(shown!=to)cr=requestAnimationFrame(step)};step()}
 function say(t){const m=$('msg');m.textContent=t;m.className='';void m.offsetWidth;m.className='on'}
 function place(i,x,y){const before=JSON.stringify({...S,u:null,best}),p=S.t[i],b=blocks(p);for(const [a,c] of b)S.g[(y+c)*8+x+a]=p.c+1;
  S.t[i]=null;S.score+=b.length;const lines=full(S.g),gone=new Set(lines.flat());
@@ -108,26 +121,30 @@ function place(i,x,y){const before=JSON.stringify({...S,u:null,best}),p=S.t[i],b
   if(S.g.every(v=>!v)){pts+=300;text='Alles leer!'}S.score+=pts;
   say(text+' +'+pts);beep(440+S.combo*60,lines.length+2)}
  else{if(++S.miss>=3)S.combo=0;beep(220)}
- S.u=before;if(S.t.every(t=>!t)){deal();S.u=null}if(S.score>best&&best&&!S.rec){S.rec=1;say('Neuer Rekord!');beep(660,5)}
- best=Math.max(best,S.score);draw();gone.forEach(k=>cells[k].classList.add('pop'));save()}
-function move(e){const d=drag,r=$('board').getBoundingClientRect(),c=(r.width-12)/8,
- w=d.el.offsetWidth,h=d.el.offsetHeight,left=e.clientX-w/2,top=e.clientY-h-(e.pointerType=='mouse'?0:c*1.2);
- d.el.style.transform=`translate(${left}px,${top}px)`;
+ const set=b.map(([a,c])=>(y+c)*8+x+a);S.u=before;let fresh=false;if(S.t.every(t=>!t)){deal();S.u=null;fresh=true}if(S.score>best&&best&&!S.rec){S.rec=1;say('Neuer Rekord!');beep(660,5)}
+ best=Math.max(best,S.score);draw(fresh);set.forEach(k=>{if(S.g[k])cells[k].classList.add('set')});gone.forEach(k=>cells[k].classList.add('pop'));save()}
+function move(e){const d=drag,r=d.r,c=(r.width-12)/8,
+ left=e.clientX-d.w/2,top=e.clientY-d.h-(e.pointerType=='mouse'?0:c*1.2);
+ d.el.style.transform=`translate3d(${left}px,${top}px,0)`;
  const fx=(left-r.left-6)/c,fy=(top-r.top-6)/c,p=S.t[d.i];
  let x,y,near=.9;for(let j=Math.floor(fy);j<=Math.ceil(fy);j++)for(let i=Math.floor(fx);i<=Math.ceil(fx);i++){const q=Math.hypot(i-fx,j-fy);if(q<near&&fits(p,i,j)){near=q;x=i;y=j}}
+ const key=x+','+y;if(key===d.key)return;d.key=key;
  paint();d.at=null;if(x===undefined)return;d.at=[x,y];
  const g=[...S.g];for(const [a,b] of blocks(p)){const k=(y+b)*8+x+a;g[k]=1;cells[k].className='ghost';cells[k].style.setProperty('--k',COL[p.c])}
  full(g).flat().forEach(k=>{cells[k].style.setProperty('--k',COL[p.c]);cells[k].className='g will'})}
 $('tray').onpointerdown=e=>{const s=e.target.closest('.slot');if(drag||!s||!S.t[s.dataset.i])return;
- drag={i:+s.dataset.i,s,id:e.pointerId,x:e.clientX,y:e.clientY}};
-addEventListener('pointermove',e=>{const d=drag;if(!d||e.pointerId!=d.id)return;
- if(!d.el){if(Math.hypot(e.clientX-d.x,e.clientY-d.y)<10)return;
-  d.el=pieceEl(S.t[d.i],`${($('board').clientWidth-33)/8}px`);d.el.id='drag';document.body.appendChild(d.el);d.s.style.visibility='hidden'}
- move(e)});
-function end(e){if(!drag||e.pointerId!=drag.id)return;const d=drag;drag=null;
- if(!d.el){if(e.type=='pointerup'){const p=S.t[d.i];p.r=((p.r||0)+1)%4;beep(660);draw();save();$('tray').children[d.i].firstChild.classList.add('turn')}return}
- d.el.remove();d.s.style.visibility='';
- if(d.at&&e.type=='pointerup')place(d.i,...d.at);else paint()}
+ const i=+s.dataset.i,el=pieceEl(S.t[i],`${($('board').clientWidth-33)/8}px`);el.id='drag';document.body.appendChild(el);
+ s.style.visibility='hidden';drag={i,s,el,id:e.pointerId,e,r:$('board').getBoundingClientRect(),w:el.offsetWidth,h:el.offsetHeight};move(e)};
+// höchstens eine Berechnung pro Bildschirm-Bild
+addEventListener('pointermove',e=>{const d=drag;if(!d||e.pointerId!=d.id)return;d.e=e;
+ d.raf=d.raf||requestAnimationFrame(()=>{d.raf=0;if(drag===d)move(d.e)})});
+function end(e){const d=drag;if(!d||e.pointerId!=d.id)return;
+ if(e.type=='pointerup')move(e);drag=null;
+ if(d.at&&e.type=='pointerup'){d.el.remove();place(d.i,...d.at);return}
+ paint();const q=d.s.firstChild.getBoundingClientRect(); // zurückgleiten
+ d.el.style.transition='transform .2s ease-out';
+ d.el.style.transform=`translate3d(${q.left+q.width/2-d.w/2}px,${q.top+q.height/2-d.h/2}px,0) scale(${q.width/d.w})`;
+ setTimeout(()=>{d.el.remove();d.s.style.visibility=''},200)}
 addEventListener('pointerup',end);addEventListener('pointercancel',end);
 document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
 $('snd').onclick=()=>{sound=!sound;draw();save()};
@@ -137,5 +154,7 @@ let armed; // zweimal tippen statt Dialog
 $('new').onclick=e=>{const b=e.target;if(armed){clearTimeout(armed);armed=0;b.textContent='↻';start()}else{b.textContent='Neu?';armed=setTimeout(()=>{armed=0;b.textContent='↻'},2500)}};
 try{const d=JSON.parse(localStorage.getItem(KEY));if(d){best=d.best||0;sound=d.sound!==false;if(d.S&&d.S.g.length==64&&d.S.t.length==3)S=d.S}}catch(e){}
 S?draw():start();
+const hide=()=>{const e=$('splash');if(!e)return;e.classList.add('off');setTimeout(()=>e.remove(),500)};
+$('splash').onclick=hide;setTimeout(hide,2400);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script></body></html>
